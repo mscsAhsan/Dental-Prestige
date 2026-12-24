@@ -1,5 +1,9 @@
 import React,{createContext,useContext,useEffect,useState} from 'react';
-const KEY='dental-prestige-v1';
+const KEY='dental-prestige-v2';
+const OLD_KEY='dental-prestige-v1';
+const SVC_MAP={'root-canal':'root-canal-treatments','crowns-bridges':'crowns-and-bridge','braces':'metal-braces','kids-dentistry':'pit-fissure-sealants','gum-treatment':'scaling-polishing','wisdom-tooth':'surgical-extractions'};
+const VALID=new Set(['scaling-polishing','teeth-whitening','implants','clear-aligners','fillings','pit-fissure-sealants','simple-extractions','surgical-extractions','root-canal-treatments','crowns-and-bridge','dentures','veneers','metal-braces']);
+const migrate=s=>{if(!s||typeof s!=='object')return s;const map=id=>VALID.has(id)?id:(SVC_MAP[id]||'scaling-polishing');if(Array.isArray(s.appointments))s.appointments.forEach(a=>{if(a)a.service=map(a.service)});if(Array.isArray(s.hiddenServices))s.hiddenServices=[...new Set(s.hiddenServices.map(map))];return s};
 const todayPlus=n=>{const d=new Date();d.setDate(d.getDate()+n);while(d.getDay()===0)d.setDate(d.getDate()+1);return d.toISOString().slice(0,10)};
 const seed=()=>({
  appointments:[
@@ -19,7 +23,7 @@ const seed=()=>({
 });
 const Ctx=createContext(null);
 export function StoreProvider({children}){
- const [state,setState]=useState(()=>{try{const raw=localStorage.getItem(KEY);if(raw){const p=JSON.parse(raw);return {...seed(),...p}}}catch(e){} return seed()});
+ const [state,setState]=useState(()=>{try{const raw=localStorage.getItem(KEY)||localStorage.getItem(OLD_KEY);if(raw){const p=migrate(JSON.parse(raw));return {...seed(),...p}}}catch(e){} return seed()});
  useEffect(()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}},[state]);
  const update=fn=>setState(s=>{if(typeof fn!=='function')return fn;const n=structuredClone(s);const r=fn(n);return r===undefined?n:r});
  const log=(s,text)=>{s.activity.unshift({id:'a'+Date.now()+Math.random(),text,at:new Date().toISOString()});s.activity=s.activity.slice(0,80)};

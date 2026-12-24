@@ -12,7 +12,7 @@ export const DoctorCard=({d})=><article className="card doc reveal"><Avatar name
  <div className="cardact"><Link to={'/team/'+d.id}>Profile →</Link><Link className="btn outline sm" to={'/book?doctor='+d.id}>Book with Doctor</Link></div></article>;
 
 export function Home(){
- const {state}=useStore();const svcs=visS(state),docs=visD(state);
+ const {state}=useStore();const svcs=visS(state),docs=visD(state);const [showAllSvc,setShowAllSvc]=useState(false);const [showAllRev,setShowAllRev]=useState(false);
  const reviews=REVIEWS.filter((r,i)=>!state.hiddenReviews.includes(i));
  return <main>
  <section className="hero"><div className="wrap center">
@@ -28,9 +28,10 @@ export function Home(){
   </div></div></section>
 
  <section className="section"><div className="wrap">
-  <Head badge="Our Services" title="Comprehensive" gold="Dental Care" sub="From routine check-ups to advanced treatments — calm, precise care for every smile."/>
-  <div className="grid4">{svcs.slice(0,4).map(s=><ServiceCard key={s.id} s={s}/>)}</div>
-  <div className="center mt"><Link className="btn outline lg" to="/services">View All Services (+{Math.max(0,svcs.length-4)} more)</Link></div>
+  <Head badge="Our Services" title="Comprehensive" gold="Dental Care" sub="From routine check-ups to advanced treatments, we offer a full range of dental services tailored to your unique needs."/>
+  <div className="grid4">{(showAllSvc?svcs:svcs.slice(0,4)).map(s=><ServiceCard key={s.id} s={s}/>)}</div>
+  {svcs.length>4&&<div className="center mt"><button className="btn outline lg" aria-expanded={showAllSvc} onClick={()=>setShowAllSvc(v=>!v)}>{showAllSvc?'View Less':`View All (+${svcs.length-4} more)`}</button></div>}
+  <div className="notice mt"><Icon n="shield" s={22}/><div><h3>Insurance Coverage</h3><p>At this time, we do not accept insurance coverage. We offer transparent pricing and flexible payment options for all our services.</p></div></div>
  </div></section>
 
  <section className="section alt"><div className="wrap split">
@@ -44,15 +45,15 @@ export function Home(){
  </div></section>
 
  <section className="section"><div className="wrap">
-  <Head badge="Meet the Team" title="Our Expert" gold="Dentists" sub="Eight experienced dentists, one calm promise — gentle, precise care."/>
+  <Head badge="Our Experts" title="Meet Our" gold="Dental Team" sub="Experienced professionals dedicated to your oral health and comfort."/>
   <div className="grid4">{docs.slice(0,4).map(d=><DoctorCard key={d.id} d={d}/>)}</div>
   <div className="center mt"><Link className="btn outline lg" to="/team">Meet All 8 Dentists</Link></div>
  </div></section>
 
  <section className="section alt"><div className="wrap">
-  <Head badge="Patient Reviews" title="Loved by Our" gold="Patients" sub="Rated 5.0 on Google by happy patients across Lahore."/>
-  <div className="grid3">{reviews.slice(0,3).map(r=><ReviewCard key={r.name} r={r}/>)}</div>
-  <div className="center mt"><Link className="btn outline lg" to="/reviews">Read All Reviews</Link></div>
+  <Head badge="Testimonials" title="What Our" gold="Patients Say" sub="Real reviews from our valued patients."/>
+  <div className="grid3">{(showAllRev?reviews:reviews.slice(0,3)).map(r=><ReviewCard key={r.name} r={r}/>)}</div>
+  {reviews.length>3&&<div className="center mt"><button className="btn outline lg" aria-expanded={showAllRev} onClick={()=>setShowAllRev(v=>!v)}>{showAllRev?'View Less':'View more reviews'}</button></div>}
  </div></section>
 
  <section className="section"><div className="wrap ctaband">
@@ -94,7 +95,7 @@ export function TeamPage(){
  const {state}=useStore();const [q,setQ]=useState('');
  const docs=visD(state).filter(d=>(d.name+' '+d.cred+' '+d.focus).toLowerCase().includes(q.toLowerCase()));
  return <main className="section page"><div className="wrap">
- <Head badge="Meet the Team" title="Our Expert" gold="Dentists" sub="Book directly with the dentist of your choice, or choose first available."/>
+ <Head badge="Our Experts" title="Meet Our" gold="Dental Team" sub="Experienced professionals dedicated to your oral health and comfort. Book directly with the dentist of your choice, or choose first available."/>
  <div className="toolbar center-t"><label className="searchfield"><Icon n="search" s={18}/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search dentists…" aria-label="Search dentists"/></label></div>
  {docs.length?<div className="grid4">{docs.map(d=><DoctorCard key={d.id} d={d}/>)}</div>
  :<div className="empty"><p>No dentists match “{q}”.</p><button className="btn outline" onClick={()=>setQ('')}>Clear Search</button></div>}
@@ -128,7 +129,7 @@ export function ReviewsPage(){
  const list=REVIEWS.map((r,i)=>({...r,i})).filter(r=>!state.hiddenReviews.includes(r.i));
  const shown=more?list:list.slice(0,6);
  return <main className="section page"><div className="wrap">
- <Head badge="Patient Reviews" title="Loved by Our" gold="Patients" sub="5.0 Google Rating · 100+ Happy Patients"/>
+ <Head badge="Testimonials" title="What Our" gold="Patients Say" sub="Real reviews from our valued patients."/>
  <div className="grid3">{shown.map(r=><ReviewCard key={r.name} r={r}/>)}</div>
  {list.length>6&&<div className="center mt"><button className="btn outline lg" onClick={()=>setMore(v=>!v)}>{more?'View Less':`View More Reviews (${list.length-6} more)`}</button></div>}
  </div></main>
@@ -140,7 +141,7 @@ export function ContactPage(){
   update(s=>{s.enquiries.unshift({id:uid('enq'),...f,at:new Date().toISOString(),read:false});log(s,'Contact enquiry from '+f.name);notify(s,'Enquiry received','Thank you — the clinic will reply during opening hours (Mon–Sat 2–9 PM).')});
   setDone(true)};
  return <main className="section page"><div className="wrap">
- <Head badge="Contact Us" title="We'd Love to" gold="Hear From You" sub="Call, WhatsApp, email — or send a message below."/>
+ <Head badge="Contact & Appointments" title="Ready to Transform" gold="Your Smile?" sub="Schedule your consultation today and take the first step toward the beautiful, healthy smile you deserve."/>
  <div className="split">
   <div className="stack">
    {[['phone','Call Us',PHONE,PHONE_LINK],['mail','Email Us',EMAIL,'mailto:'+EMAIL],['clock','Opening Hours','Mon–Sat: 2:00 PM – 9:00 PM · Sunday: Closed',null],['pin','Location','Lahore',null]].map(([i,t,v,href])=>
@@ -167,7 +168,7 @@ export function FaqPage(){
  ['How do I book an appointment?','Tap Book Now, choose a service and a dentist (or first available), pick a day Monday–Saturday and a time between 2:00 PM and 9:00 PM, and confirm. You will receive a booking reference.'],
  ['Do you offer video consultations?','Yes — choose “Video” when booking. You can join from your patient portal at your appointment time.'],
  ['Do you accept insurance?','At this time, we do not accept insurance coverage. We offer transparent pricing and flexible payment options for all our services.'],
- ['What services do you offer?','13 services including scaling and polishing, teeth whitening, implants, clear aligners, root canal treatment, crowns & bridges, braces, kids dentistry and more. See the Services page.'],
+ ['What services do you offer?','13 services: scaling and polishing, teeth whitening, implants, clear aligners, fillings, pit and fissure sealants, simple and surgical extractions, root canal treatments, crowns and bridge, dentures, veneers and metal braces. See the Services page.'],
  ['I have dental pain — what should I do?','Please call us on '+PHONE+' during opening hours (Mon–Sat 2:00 PM–9:00 PM) so a dentist can advise you directly. For a medical emergency, seek urgent care.']];
  const [open,setOpen]=useState(0);
  return <main className="section page"><div className="wrap narrow">

@@ -18,7 +18,7 @@ so deep links like `/services/implants` survive a reload.
 
 ## Demo limits (important)
 - Front-end demo only: bookings, enquiries, live chat, announcements, visibility toggles
-  and portal/admin data are stored in the browser's localStorage (`dental-prestige-v1`)
+  and portal/admin data are stored in the browser's localStorage (`dental-prestige-v2 (v1 data auto-migrates, old service ids mapped to the exact 13)`)
   and reflect across public site / patient portal / admin **in the same browser only**.
   There is no server, database, real authentication, payment, or real video call.
 - The video room shows your own camera preview locally (with permission) and simulates

@@ -12,9 +12,13 @@ export const Head=({badge,title,gold,sub})=><div className="shead reveal">{badge
 
 export function Header(){
  const {state}=useStore();const nav=useNavigate();const loc=useLocation();
- const [open,setOpen]=useState(false),[sub,setSub]=useState(false),[searchOpen,setSearchOpen]=useState(false),[q,setQ]=useState('');
+ const [open,setOpen]=useState(false),[sub,setSub]=useState(false),[searchOpen,setSearchOpen]=useState(false),[q,setQ]=useState(''),[scrolled,setScrolled]=useState(false),[mobSvc,setMobSvc]=useState(false);
+ const closeTimer=useRef();
+ const openSub=()=>{clearTimeout(closeTimer.current);setSub(true)};
+ const scheduleClose=()=>{clearTimeout(closeTimer.current);closeTimer.current=setTimeout(()=>setSub(false),180)};
+ useEffect(()=>{const onScroll=()=>setScrolled(window.scrollY>24);onScroll();window.addEventListener('scroll',onScroll,{passive:true});return()=>window.removeEventListener('scroll',onScroll)},[]);
  const subRef=useRef(),searchRef=useRef();
- useEffect(()=>{setOpen(false);setSub(false);setSearchOpen(false)},[loc.pathname]);
+ useEffect(()=>{setOpen(false);setSub(false);setSearchOpen(false);setMobSvc(false)},[loc.pathname]);
  useEffect(()=>{const h=e=>{if(e.key==='Escape'){setSub(false);setSearchOpen(false);setOpen(false)}
    if(subRef.current&&!subRef.current.contains(e.target))setSub(false);
    if(searchRef.current&&!searchRef.current.contains(e.target))setSearchOpen(false)};
@@ -25,12 +29,12 @@ export function Header(){
  const links=[['Home','/'],['About','/about'],['Team','/team'],['Reviews','/reviews'],['Contact','/contact']];
  return <>
  {state.announcement.published&&state.announcement.text&&<div className="announce" role="status">{state.announcement.text}</div>}
- <header className="header"><div className="wrap hrow"><Logo/>
+ <header className={"header"+(scrolled?" scrolled":"")}><div className="wrap hrow"><Logo/>
   <nav className="mainnav" aria-label="Main">
    <NavLink to="/" end>Home</NavLink>
-   <div className="has-sub" ref={subRef} onMouseLeave={()=>setSub(false)}>
-    <button className={loc.pathname.startsWith('/services')?'active':''} onClick={()=>setSub(v=>!v)} onMouseEnter={()=>setSub(true)} aria-expanded={sub}>Services <Icon n="chev" s={14}/></button>
-    {sub&&<div className="submenu">{SERVICES.filter(s=>!state.hiddenServices.includes(s.id)).slice(0,6).map(s=><Link key={s.id} to={'/services/'+s.id}>{s.name}</Link>)}<Link className="sub-all" to="/services">View All Services →</Link></div>}
+   <div className="has-sub" ref={subRef} onMouseLeave={scheduleClose} onMouseEnter={openSub}>
+    <button className={loc.pathname.startsWith('/services')?'active':''} onClick={()=>setSub(v=>!v)} aria-expanded={sub} aria-haspopup="true">Services <Icon n="chev" s={14}/></button>
+    {sub&&<div className="submenu mega"><div className="mega-grid">{SERVICES.filter(s=>!state.hiddenServices.includes(s.id)).map(s=><Link key={s.id} to={'/services/'+s.id}><Icon n={s.icon} s={16}/><span>{s.name}</span></Link>)}</div><Link className="sub-all" to="/services">View All 13 Services →</Link></div>}
    </div>
    {links.slice(1).map(([t,to])=><NavLink key={to} to={to}>{t}</NavLink>)}
   </nav>
@@ -46,7 +50,10 @@ export function Header(){
    <button className="iconbtn burger" aria-label="Open menu" aria-expanded={open} onClick={()=>setOpen(v=>!v)}><Icon n={open?'x':'menu'}/></button>
   </div></div>
   {open&&<nav className="mobilenav" aria-label="Mobile">
-   <Link to="/">Home</Link><Link to="/services">Services</Link><Link to="/about">About</Link><Link to="/team">Team</Link><Link to="/reviews">Reviews</Link><Link to="/contact">Contact</Link>
+   <Link to="/">Home</Link>
+   <button className="mob-acc" aria-expanded={mobSvc} onClick={()=>setMobSvc(v=>!v)}>Services <Icon n="chev" s={16}/></button>
+   {mobSvc&&<div className="mob-sub"><Link to="/services">All 13 Services</Link>{SERVICES.filter(s=>!state.hiddenServices.includes(s.id)).map(s=><Link key={s.id} to={'/services/'+s.id}>{s.name}</Link>)}</div>}
+   <Link to="/about">About</Link><Link to="/team">Team</Link><Link to="/reviews">Reviews</Link><Link to="/contact">Contact</Link>
    <Link to="/faq">FAQ</Link><Link to="/patient">Patient Portal (Demo)</Link><Link to="/admin">Admin (Demo)</Link>
    <a href={PHONE_LINK}>Call {PHONE}</a><Link className="btn gold" to="/book">Book Now</Link></nav>}
  </header></>
@@ -90,7 +97,7 @@ export function Floats(){
   if(tab==='ai'){setAi(a=>[...a,{from:'me',text},{from:'bot',text:aiReply(text)}])}
   else update(s=>{s.live.push({id:uid('lv'),from:'patient',text,at:new Date().toISOString(),seen:true});log(s,'Live chat message received')})};
  return <>
-  {open&&<div className={"chatpanel"+(dash?" right":"")} role="dialog" aria-label="Dental Prestige chat">
+  {open&&<div className="chatpanel" role="dialog" aria-label="Dental Prestige chat">
    <div className="chathead"><div><b>Dental Prestige</b><small>{tab==='ai'?'AI Assistant (Demo)':'Live Chat with Clinic (Demo)'}</small></div>
     <button className="iconbtn" aria-label="Close chat" onClick={()=>setOpen(false)}><Icon n="x"/></button></div>
    <div className="chattabs"><button className={tab==='ai'?'on':''} onClick={()=>setTab('ai')}>AI Assistant</button>
@@ -104,10 +111,12 @@ export function Floats(){
     <button className="btn gold sm" aria-label="Send message"><Icon n="send" s={16}/></button></form>
    <button className="chatbook" onClick={()=>{setOpen(false);nav('/book')}}>Book an Appointment →</button>
   </div>}
-  <button className={"chatfab"+(dash?" right":"")} aria-label={open?'Close chat':'Open chat'} onClick={()=>setOpen(v=>!v)}><Icon n={open?'x':'chat'} s={24}/>{!open&&unread>0&&<span className="badge fabbadge">{unread}</span>}</button>
-  <a className="wafab" href={WA} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp">
-   <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg></a>
-  <div className="mobilebar"><a href={PHONE_LINK}><Icon n="phone" s={17}/> Call Now</a><Link to="/book">Book Appointment</Link></div>
+  <div className="floatstack">
+   <button className="chatfab floatbtn" aria-label={open?'Close chat':'Open chat — AI Assistant and Live Chat'} onClick={()=>setOpen(v=>!v)}><Icon n={open?'x':'chat'} s={24}/><span className="floattip">{open?'Close chat':'Chat with us'}</span>{!open&&unread>0&&<span className="badge fabbadge">{unread}</span>}</button>
+   <a className="wafab floatbtn" href={WA} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg><span className="floattip">WhatsApp</span></a>
+  </div>
+  {!dash&&<div className="mobilebar"><a href={PHONE_LINK}><Icon n="phone" s={17}/> Call Now</a><Link to="/book">Book Appointment</Link></div>}
  </>
 }
 export const Avatar=({name,size=64})=><span className="avatar" style={{width:size,height:size,fontSize:size*.34}} aria-hidden="true">{initials(name)}</span>;
