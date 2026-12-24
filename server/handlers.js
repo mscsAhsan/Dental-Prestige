@@ -3,15 +3,31 @@
 // where `event` (when present) is broadcast over WebSocket by the Node server;
 // on Vercel it is stored as state._event and delivered via /api/changes polling.
 import { filterState, sessionFor, login, createBooking, applyMutations, eventFor, seed, err } from './core.js';
-import { load, save, usingTurso } from './store.js';
+import { load, save, usingTurso, diagnostics } from './store.js';
 
 const fail = e => ({ status: e.status || 500, json: { ok: false, error: e.message || 'Server error' } });
 
+// Health NEVER crashes: it reports safe diagnostics (presence booleans only,
+// no secret values) so a misconfigured deploy is diagnosable from the browser.
+// ok:true  = API up AND database reachable (turso / file / memory store).
+// ok:false = API up but database unreachable; `error` is a category only.
 export async function handleHealth(clients = null) {
+  const d = diagnostics();
+  const base = { turso: d.turso, store: d.store, env: d.env, vercel: d.vercel,
+    appVersion: '5.0.0', ...(clients === null ? { mode: 'serverless' } : { mode: 'websocket', clients }) };
   try {
     const { version } = await load();
-    return { status: 200, json: { ok: true, turso: usingTurso(), version, ...(clients === null ? { mode: 'serverless' } : { mode: 'websocket', clients }) } };
-  } catch (e) { return fail(e); }
+    return { status: 200, json: { ok: true, ...base, version } };
+  } catch (e) {
+    const msg = String(e?.message || e);
+    const category = /401|403|unauthorized|forbidden|auth/i.test(msg) ? 'auth'
+      : /ENOTFOUND|ECONNREFUSED|fetch failed|network|timeout|ETIMEDOUT/i.test(msg) ? 'network'
+      : 'database';
+    return { status: 200, json: { ok: false, ...base, error: category,
+      hint: category === 'auth'
+        ? 'Database rejected the credentials — check the Turso auth token in Vercel env vars, then redeploy.'
+        : 'Database unreachable — check the Turso URL in Vercel env vars, then redeploy.' } };
+  }
 }
 
 export async function handleState({ token, guest }) {
