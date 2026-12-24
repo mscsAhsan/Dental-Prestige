@@ -13,13 +13,19 @@ export const nextDays=(n=14)=>{const out=[];const d=new Date();for(let i=0;i<n;i
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 
 export default function Booking(){
- const [sp]=useSearchParams();const {state,update,log,notify}=useStore();
+ const [sp]=useSearchParams();const {state,bookAppointment,session,mode}=useStore();
  const svcs=SERVICES.filter(s=>!state.hiddenServices.includes(s.id));
  const docs=DOCTORS.filter(d=>!state.hiddenDoctors.includes(d.id));
- const [step,setStep]=useState(1),[done,setDone]=useState(null),[err,setErr]=useState('');
- const [f,setF]=useState({service:sp.get('service')||'',doctor:sp.get('doctor')||'',mode:'In-person',date:'',time:'',name:'',email:'',phone:'',notes:''});
+ const [step,setStep]=useState(1),[done,setDone]=useState(null),[err,setErr]=useState(''),[busy,setBusy]=useState(false);
+ const [f,setF]=useState({service:sp.get('service')||'',doctor:sp.get('doctor')||'',mode:'In-person',date:'',time:'',name:session?.role==='patient'?session.name:'',email:session?.role==='patient'?session.email||'':'',phone:session?.role==='patient'?session.phone||'':'',notes:''});
  const set=(k,v)=>{setF(x=>({...x,[k]:v}));setErr('')};
- const taken=useMemo(()=>state.appointments.filter(a=>a.date===f.date&&a.status!=='Cancelled'&&(f.doctor==='first-available'||a.doctor===f.doctor||a.doctor==='first-available')).map(a=>a.time),[state,f.date,f.doctor]);
+ const taken=useMemo(()=>{const booked=state.appointments.filter(a=>a.date===f.date&&a.status!=='Cancelled'&&(f.doctor==='first-available'?false:a.doctor===f.doctor)).map(a=>a.time);
+  const blocked=f.doctor&&f.doctor!=='first-available'?(state.availability?.[f.doctor]?.blocked||[]).filter(b=>b.startsWith(f.date+'|')).map(b=>b.split('|')[1]):[];
+  return [...booked,...blocked]},[state,f.date,f.doctor]);
+ const dayOff=d=>{if(d.getDay()===0)return 'Closed';
+  if(f.doctor&&f.doctor!=='first-available')return (state.availability?.[f.doctor]?.days||[1,2,3,4,5,6]).includes(d.getDay())?null:'Day off';
+  const anyWorking=docs.some(doc=>(state.availability?.[doc.id]?.days||[1,2,3,4,5,6]).includes(d.getDay()));
+  return anyWorking?null:'Closed'};
  const days=nextDays(14);
  const next=()=>{
   if(step===1&&!f.service)return setErr('Please choose a service to continue.');
@@ -29,12 +35,13 @@ export default function Booking(){
    if(!f.time)return setErr('Please choose a time slot between 2:00 PM and 9:00 PM.');}
   if(step===4){if(!f.name.trim()||!/^\S+@\S+\.\S+$/.test(f.email)||f.phone.replace(/\D/g,'').length<10)return setErr('Please add your full name, a valid email and phone number.');}
   setErr('');setStep(s=>Math.min(5,s+1));window.scrollTo({top:0,behavior:'smooth'})};
- const confirm=()=>{
-  const ref='DP-'+Math.random().toString(36).slice(2,8).toUpperCase();
-  const appt={id:uid('apt'),ref,patient:f.name,email:f.email,phone:f.phone,service:f.service,doctor:f.doctor,date:f.date,time:f.time,mode:f.mode,status:'Requested',notes:f.notes};
-  update(s=>{s.appointments.unshift(appt);log(s,`Booking ${ref} requested (${svcName(f.service)})`);
-   notify(s,'Appointment requested',`${svcName(f.service)} on ${fmtDate(f.date)} at ${f.time}. Reference ${ref}. Status: Requested.`)});
-  setDone(appt);window.scrollTo({top:0})};
+ const confirm=async()=>{
+  setBusy(true);setErr('');
+  try{
+   const appt=await bookAppointment({patient:f.name,email:f.email,phone:f.phone,service:f.service,doctor:f.doctor,date:f.date,time:f.time,mode:f.mode,notes:f.notes});
+   setDone(appt);window.scrollTo({top:0});
+  }catch(e){setErr(e.message||'Booking failed — please try another slot.')} // 409 stays on review step
+  setBusy(false)};
  if(done)return <main className="section page"><div className="wrap narrow"><div className="card success big">
   <Icon n="check" s={44}/><h1 className="pageh">Appointment Requested</h1>
   <p>Thank you, {done.patient.split(' ')[0]}. Your booking reference is <b className="goldt">{done.ref}</b> and its status is <b>Requested</b>. The clinic will confirm shortly during opening hours (Mon–Sat 2:00 PM – 9:00 PM).</p>
@@ -42,7 +49,7 @@ export default function Booking(){
   <p><span>When</span><b>{fmtDate(done.date)} · {done.time}</b></p><p><span>Type</span><b>{done.mode}</b></p><p><span>Status</span><b>Requested</b></p></div>
   <div className="ctas"><Link className="btn gold lg" to="/patient">View in Patient Portal</Link>
   <button className="btn outline lg" onClick={()=>{setDone(null);setStep(1);setF({service:'',doctor:'',mode:'In-person',date:'',time:'',name:'',email:'',phone:'',notes:''})}}>Book Another</button></div>
-  <p className="small muted">Demo booking — stored only in this browser and visible in the Admin demo.</p></div></div></main>;
+  <p className="small muted">{mode==='offline'?'Demo booking — stored only in this browser (server offline).':'The clinic and your dentist have been notified — track it in your Patient Portal.'}</p></div></div></main>;
  const steps=['Service','Dentist','Date & Time','Your Details','Review'];
  return <main className="section page"><div className="wrap">
  <div className="shead"><span className="pill"><Icon n="cal" s={14}/> Book Appointment</span>
@@ -60,9 +67,10 @@ export default function Booking(){
   {docs.map(d=><button key={d.id} className={'pick'+(f.doctor===d.id?' on':'')} onClick={()=>set('doctor',d.id)} aria-pressed={f.doctor===d.id}>
    <Avatar name={d.name} size={56}/><b>{d.name}</b><small>{d.cred}</small></button>)}</div></>}
  {step===3&&<><h3>3. Choose date &amp; time</h3><p className="muted">Open Monday–Saturday, 2:00 PM – 9:00 PM. <b className="goldt">Sunday is closed.</b></p>
-  <div className="days">{days.map(d=>{const sun=d.getDay()===0;const v=iso(d);
-   return <button key={v} disabled={sun} className={f.date===v?'on':''} onClick={()=>{set('date',v);set('time','')}} aria-label={d.toDateString()+(sun?' closed':'')}>
-    <small>{d.toLocaleDateString('en-GB',{weekday:'short'})}</small><b>{d.getDate()}</b><small>{sun?'Closed':d.toLocaleDateString('en-GB',{month:'short'})}</small></button>})}</div>
+  <div className="days">{days.map(d=>{const off=dayOff(d);const v=iso(d);
+   return <button key={v} disabled={!!off} className={f.date===v?'on':''} onClick={()=>{set('date',v);set('time','')}} aria-label={d.toDateString()+(off?' '+off:'')}>
+    <small>{d.toLocaleDateString('en-GB',{weekday:'short'})}</small><b>{d.getDate()}</b><small>{off||d.toLocaleDateString('en-GB',{month:'short'})}</small></button>})}</div>
+  {f.doctor&&f.doctor!=='first-available'&&<p className="small muted">{docName(f.doctor)} works {(state.availability?.[f.doctor]?.days||[1,2,3,4,5,6]).map(d=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d]).join(', ')}. Booked and blocked slots are crossed out.</p>}
   <label className="datelabel">Or pick a date<input type="date" value={f.date} min={iso(new Date())} onChange={e=>{const v=e.target.value;
     if(v&&new Date(v+'T12:00:00').getDay()===0){setF(x=>({...x,date:'',time:''}));setErr('Sunday is closed — please choose Monday to Saturday.')}else{set('date',v);set('time','')}}}/></label>
   {f.date&&<><p className="mt"><b>{fmtDate(f.date)}</b> — choose a slot:</p><Slots value={f.time} onPick={t=>set('time',t)} taken={taken}/></>}</>}
@@ -82,7 +90,7 @@ export default function Booking(){
  <div className="booknav">
   {step>1?<button className="btn outline" onClick={()=>setStep(s=>s-1)}>← Back</button>:<Link className="btn outline" to="/services">← Services</Link>}
   {step<5?<button className="btn gold lg" onClick={next}>Continue →</button>
-        :<button className="btn gold lg" onClick={confirm}>Confirm Booking</button>}
+        :<button className="btn gold lg" disabled={busy} onClick={confirm}>{busy?'Booking…':'Confirm Booking'}</button>}
  </div>
  <p className="small muted center">Prefer to talk? Call <a href={PHONE_LINK}>{PHONE}</a></p>
  </div></div></main>

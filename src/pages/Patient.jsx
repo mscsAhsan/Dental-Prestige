@@ -10,12 +10,12 @@ const GROUPS=[{label:'Care',items:[['overview','Overview','home'],['appointments
 {label:'Account',items:[['billing','Billing','card'],['messages','Messages','chat'],['notifications','Notifications','bell'],['profile','Profile & Settings','user'],['help','Help','heart']]}];
 
 export default function Patient(){
- const {state,update,log,notify}=useStore();const nav=useNavigate();
+ const {state,update,log,notify,session,mode,thread}=useStore();const nav=useNavigate();
  const [tab,setTab]=useState('overview'),[toast,setToast]=useState(''),[resched,setResched]=useState(null),[rd,setRd]=useState(''),[rt,setRt]=useState('');
  const [fam,setFam]=useState({name:'',relation:'',phone:''}),[msg,setMsg]=useState('');
  const mine=state.appointments;const upcoming=mine.filter(a=>['Requested','Confirmed'].includes(a.status));
  const say=t=>{setToast(t);setTimeout(()=>setToast(''),3500)};
- const act=(id,fn,label)=>{update(s=>{const a=s.appointments.find(x=>x.id===id);if(a){fn(a);log(s,label+' '+a.ref);notify(s,label,`${svcName(a.service)} · ${fmtDate(a.date)} ${a.time}`)}});say(label+' ✓')};
+ const act=(id,fn,label)=>{update(s=>{const a=s.appointments.find(x=>x.id===id);if(a){fn(a);log(s,label+' '+a.ref);notify(s,label,`${svcName(a.service)} · ${fmtDate(a.date)} ${a.time}`,'patient:'+a.email.toLowerCase())}});say(label+' ✓')};
  const Appt=({a})=><article className="card appt"><div className="apptmain">
    <div><b>{svcName(a.service)}</b> <Status s={a.status}/>{a.demo&&<span className="demotag">DEMO</span>}
    <p className="muted small">{docName(a.doctor)} · {a.mode} · Ref {a.ref}</p>
@@ -29,14 +29,14 @@ export default function Patient(){
    {resched===a.id&&<div className="resched"><h4>Pick a new day &amp; time (Mon–Sat, Sunday closed)</h4>
     <div className="days">{nextDays(14).map(d=>{const sun=d.getDay()===0,v=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
      return <button key={v} disabled={sun} className={rd===v?'on':''} onClick={()=>setRd(v)}><small>{d.toLocaleDateString('en-GB',{weekday:'short'})}</small><b>{d.getDate()}</b><small>{sun?'Closed':d.toLocaleDateString('en-GB',{month:'short'})}</small></button>})}</div>
-    {rd&&<Slots value={rt} onPick={setRt}/>}
+    {rd&&<Slots value={rt} onPick={setRt} taken={[...state.appointments.filter(x=>x.date===rd&&x.status!=='Cancelled'&&x.doctor===a.doctor&&x.id!==a.id).map(x=>x.time),...((state.availability?.[a.doctor]?.blocked||[]).filter(b=>b.startsWith(rd+'|')).map(b=>b.split('|')[1]))]}/>}
     <div className="ctas left"><button className="btn gold sm" disabled={!rd||!rt} onClick={()=>{act(a.id,x=>{x.date=rd;x.time=rt;x.status='Requested'},'Appointment rescheduled');setResched(null)}}>Confirm Reschedule</button>
     <button className="btn outline sm" onClick={()=>setResched(null)}>Close</button></div></div>}
   </article>;
  return <Shell title="Patient Portal" groups={GROUPS} active={tab} setActive={setTab} searchPh="Search appointments…"
    onSearch={q=>{setTab('appointments');say(q?`Showing appointments — use filters for “${q}”`:'Appointments')}} badgeMap={{notifications:state.notifications.filter(n=>!n.read).length,messages:state.patientMessages.filter(m=>!m.read).length}}>
   {toast&&<div className="toast" role="status">{toast}</div>}
-  <p className="demoline">Demo patient portal — data is stored only in this browser. Bookings you make on the website appear here and in Admin.</p>
+  <p className="demoline">Demo patient portal{session?` — ${session.name}`:''} · {mode==='offline'?'server offline, data stays in this browser.':'bookings, messages and status updates sync with the clinic in real time.'}</p>
   {tab==='overview'&&<><div className="kpis">
     <Kpi icon="cal" label="Upcoming Appointments" value={upcoming.length}/>
     <Kpi icon="video" label="Video Consultations" value={mine.filter(a=>a.mode==='Video'&&a.status!=='Cancelled').length}/>
@@ -69,7 +69,7 @@ export default function Patient(){
   {tab==='messages'&&<section className="panel"><h2>Messages</h2>
    {state.patientMessages.map(m=><div className="msg bot block" key={m.id}><b>{m.from}</b><br/>{m.text}</div>)}
    <form className="chatfoot inpanel" onSubmit={e=>{e.preventDefault();if(!msg.trim())return;
-     update(s=>{s.live.push({id:uid('lv'),from:'patient',text:msg,at:new Date().toISOString(),seen:true});s.patientMessages.unshift({id:uid('m'),from:'You',text:msg,at:new Date().toISOString(),read:true});log(s,'Patient message sent')});
+     update(s=>{s.live.push({id:uid('lv'),from:'patient',fromRole:'patient',fromId:thread,thread,patientName:session?.name||'Patient',text:msg,at:new Date().toISOString(),seen:true});s.patientMessages.unshift({id:uid('m'),from:'You',fromRole:'patient',fromId:thread,thread,text:msg,at:new Date().toISOString(),read:true});log(s,'Patient message sent')});
      setMsg('');say('Message sent to clinic inbox ✓')}}>
     <input value={msg} onChange={e=>setMsg(e.target.value)} placeholder="Message the clinic…" aria-label="Message the clinic"/>
     <button className="btn gold sm">Send</button></form></section>}
@@ -83,7 +83,7 @@ export default function Patient(){
     {['name','email','phone','city'].map(k=><label key={k}>{k[0].toUpperCase()+k.slice(1)}
      <input value={state.profile[k]} onChange={e=>update(s=>s.profile[k]=e.target.value)}/></label>)}
     <button className="btn gold">Save Profile</button></form>
-   <button className="btn danger mt" onClick={()=>{if(confirm('Reset all demo data in this browser?')){localStorage.removeItem('dental-prestige-v2');localStorage.removeItem('dental-prestige-v1');location.reload()}}}>Reset Demo Data</button></section>
+   <button className="btn danger mt" onClick={()=>{if(confirm('Clear cached demo data in this browser?')){localStorage.removeItem('dental-prestige-v4');location.reload()}}}>Clear Browser Cache</button></section>
    <section className="panel"><h2>Family Members</h2>
     {state.family.map(f=><div className="rowline" key={f.id}><div><b>{f.name}</b><p className="muted small">{f.relation} · {f.phone}</p></div>
      <button className="btn danger sm" onClick={()=>update(s=>s.family=s.family.filter(x=>x.id!==f.id))}>Remove</button></div>)}

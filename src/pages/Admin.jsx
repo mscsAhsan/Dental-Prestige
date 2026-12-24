@@ -11,11 +11,11 @@ const GROUPS=[{label:'Manage',items:[['overview','Overview','chart'],['appointme
 const PAGE=6;
 
 export default function Admin(){
- const {state,update,log,notify}=useStore();
+ const {state,update,log,notify,presence,mode,resetDemo}=useStore();
  const [tab,setTab]=useState('overview'),[toast,setToast]=useState(''),[q,setQ]=useState(''),[filter,setFilter]=useState('All'),[sort,setSort]=useState('date'),[page,setPage]=useState(1),[detail,setDetail]=useState(null);
- const [reply,setReply]=useState(''),[ann,setAnn]=useState(state.announcement.text);
+ const [reply,setReply]=useState(''),[ann,setAnn]=useState(state.announcement.text),[threadSel,setThreadSel]=useState(null);
  const say=t=>{setToast(t);setTimeout(()=>setToast(''),3500)};
- const setStatus=(a,status)=>{update(s=>{const x=s.appointments.find(y=>y.id===a.id);if(x){x.status=status;log(s,`Appointment ${x.ref} → ${status}`);notify(s,'Appointment '+status.toLowerCase(),`${svcName(x.service)} · ${fmtDate(x.date)} ${x.time} · Ref ${x.ref}`)}});say(`${a.ref} → ${status} ✓`);setDetail(d=>d&&d.id===a.id?{...d,status}:d)};
+ const setStatus=(a,status)=>{update(s=>{const x=s.appointments.find(y=>y.id===a.id);if(x){x.status=status;log(s,`Appointment ${x.ref} → ${status}`);notify(s,'Appointment '+status.toLowerCase(),`${svcName(x.service)} · ${fmtDate(x.date)} ${x.time} · Ref ${x.ref}`,'patient:'+x.email.toLowerCase())}});say(`${a.ref} → ${status} ✓`);setDetail(d=>d&&d.id===a.id?{...d,status}:d)};
  const assign=(a,doc)=>{update(s=>{const x=s.appointments.find(y=>y.id===a.id);if(x){x.doctor=doc;log(s,`Appointment ${x.ref} assigned to ${docName(doc)}`)}});say('Doctor assigned ✓');setDetail(d=>d&&d.id===a.id?{...d,doctor:doc}:d)};
  const toggle=(key,id,label)=>{update(s=>{const arr=s[key];const i=arr.indexOf(id);if(i>=0)arr.splice(i,1);else arr.push(id);log(s,`${label} ${i>=0?'shown':'hidden'} on website`)});say(label+' visibility updated ✓')};
  let appts=state.appointments.filter(a=>(filter==='All'||a.status===filter)&&(a.patient+' '+a.ref+' '+svcName(a.service)+' '+docName(a.doctor)).toLowerCase().includes(q.toLowerCase()));
@@ -38,7 +38,7 @@ export default function Admin(){
  return <Shell title="Admin Dashboard" groups={GROUPS} active={tab} setActive={t=>{setTab(t);setPage(1)}} searchPh="Search appointments, patients…"
    onSearch={v=>{setQ(v);setTab('appointments');setPage(1)}} badgeMap={{chat:unreadEnq,appointments:state.appointments.filter(a=>a.status==='Requested').length}}>
   {toast&&<div className="toast" role="status">{toast}</div>}
-  <p className="demoline">Demo admin — changes reflect instantly on the public site &amp; patient portal in this browser (localStorage). No real patient data.</p>
+  <p className="demoline">Demo admin — {mode==='offline'?'server offline, changes stay in this browser.':mode==='polling'?'live (polling): bookings, chat and visibility sync across devices within ~3 seconds.':'live: bookings, chat and visibility sync instantly across devices.'} No real patient data.</p>
   {tab==='overview'&&<><div className="kpis">
    <Kpi icon="cal" label="Total Appointments" value={state.appointments.length}/>
    <Kpi icon="bell" label="Awaiting Confirmation" value={state.appointments.filter(a=>a.status==='Requested').length}/>
@@ -70,19 +70,27 @@ export default function Admin(){
    {SERVICES.map(s=>{const hidden=state.hiddenServices.includes(s.id);return <div className="rowline" key={s.id}><span className="icobox"><Icon n={s.icon} s={20}/></span>
     <div className="grow"><b>{s.name}</b><p className="muted small">{s.cat}</p></div>
     <button className="btn outline sm" onClick={()=>toggle('hiddenServices',s.id,s.name)}>{hidden?'Show on Website':'Hide from Website'}</button></div>})}</section>}
-  {tab==='chat'&&<div className="dashgrid"><section className="panel"><h2>Live Chat Inbox</h2>
-    <div className="chatbody inbox">{state.live.map(m=><div key={m.id} className={'msg '+(m.from==='admin'?'me':'bot')}>{m.text}<br/><small>{m.from==='admin'?'Clinic':'Patient'}</small></div>)}</div>
+  {tab==='chat'&&(()=>{const threads={};state.live.filter(m=>m.thread&&m.thread!=='clinic').forEach(m=>{(threads[m.thread]=threads[m.thread]||[]).push(m)});
+   const list=Object.entries(threads).map(([thread,msgs])=>({thread,msgs,name:msgs.find(m=>m.patientName&&m.fromRole==='patient')?.patientName||thread}));
+   const active=list.find(t=>t.thread===threadSel)||list[0];
+   const onlineDocs=DOCTORS.filter(d=>presence.some(p=>p.role==='doctor'&&p.id===d.id));
+   return <div className="dashgrid"><section className="panel"><h2>Live Chat Inbox</h2>
+    <p className="small muted">Doctors online: {mode!=='live'?'presence shows in live (WebSocket) mode':onlineDocs.length?onlineDocs.map(d=><span key={d.id} className="presencechip"><span className="dot on"/>{d.name}</span>):'none right now'}</p>
+    <div className="threadlist">{list.map(t=><button key={t.thread} className={'threadrow'+(active?.thread===t.thread?' on':'')} onClick={()=>setThreadSel(t.thread)}>
+      <Avatar name={t.name} size={38}/><span className="grow"><b>{t.name}</b><small className="muted">{t.msgs[t.msgs.length-1]?.text}</small></span></button>)}
+     {!list.length&&<p className="muted">No patient threads yet — live chat from the website appears here.</p>}</div>
+    {active&&<><div className="chatbody inbox">{active.msgs.map(m=><div key={m.id} className={'msg '+(m.fromRole==='patient'?'bot':'me')}>{m.text}<br/><small>{m.fromRole==='patient'?active.name:m.fromRole==='doctor'?docName(m.fromId):'Clinic'}</small></div>)}</div>
     <form className="chatfoot inpanel" onSubmit={e=>{e.preventDefault();if(!reply.trim())return;
-      update(s=>{s.live.push({id:uid('lv'),from:'admin',text:reply,at:new Date().toISOString(),seen:false});
-       s.patientMessages.unshift({id:uid('m'),from:'Dental Prestige',text:reply,at:new Date().toISOString(),read:false});log(s,'Admin replied on live chat')});
-      setReply('');say('Reply sent — patient sees an unread badge ✓')}}>
-     <input value={reply} onChange={e=>setReply(e.target.value)} placeholder="Reply to patient…" aria-label="Reply to patient"/>
-     <button className="btn gold sm">Send Reply</button></form></section>
+      update(s=>{s.live.push({id:uid('lv'),from:'admin',fromRole:'admin',fromId:'admin',thread:active.thread,patientName:active.name,text:reply,at:new Date().toISOString(),seen:false});
+       s.patientMessages.unshift({id:uid('m'),from:'Dental Prestige',fromRole:'admin',thread:active.thread,audience:'patient:'+active.thread,text:reply,at:new Date().toISOString(),read:false});log(s,'Admin replied on live chat')});
+      setReply('');say('Reply sent ✓')}}>
+     <input value={reply} onChange={e=>setReply(e.target.value)} placeholder={'Reply to '+active.name+'…'} aria-label="Reply to patient"/>
+     <button className="btn gold sm">Send Reply</button></form></>}</section>
    <section className="panel"><h2>Contact Enquiries {unreadEnq>0&&<span className="badge">{unreadEnq}</span>}</h2>
     {state.enquiries.map(e=><div className="rowline col" key={e.id}><div><b>{e.name}</b>{!e.read&&<span className="badge">new</span>}{e.demo&&<span className="demotag">DEMO</span>}
      <p className="muted small">{e.email} · {e.phone}</p><p>{e.message}</p></div>
      {!e.read&&<button className="btn outline sm" onClick={()=>update(s=>{const x=s.enquiries.find(y=>y.id===e.id);if(x)x.read=true})}>Mark Read</button>}</div>)}
-    {!state.enquiries.length&&<p className="muted">No enquiries yet.</p>}</section></div>}
+    {!state.enquiries.length&&<p className="muted">No enquiries yet.</p>}</section></div>})()}
   {tab==='reviews'&&<section className="panel"><h2>Reviews — Show / Hide</h2>
    {REVIEWS.map((r,i)=>{const hidden=state.hiddenReviews.includes(i);return <div className="rowline" key={r.name}><div className="grow"><Stars/><p>“{r.text}”</p><p className="muted small">{r.name}{hidden?' · hidden from website':''}</p></div>
     <button className="btn outline sm" onClick={()=>toggle('hiddenReviews',i,'Review by '+r.name)}>{hidden?'Show Review':'Hide Review'}</button></div>})}</section>}
@@ -96,7 +104,7 @@ export default function Admin(){
     <button className="btn outline" onClick={()=>{setAnn('');update(s=>{s.announcement={text:'',published:false};log(s,'Announcement removed')});say('Announcement removed ✓')}}>Remove Announcement</button>
     <Link className="btn outline" to="/">Preview Website</Link></div>
    <p className="small muted">Current status: {state.announcement.published?`Published — “${state.announcement.text}”`:'No announcement published.'}</p>
-   <h3 className="mt">Demo Data</h3><button className="btn danger" onClick={()=>{if(confirm('Reset all demo data in this browser?')){localStorage.removeItem('dental-prestige-v2');localStorage.removeItem('dental-prestige-v1');location.reload()}}}>Reset Demo Data</button></section>}
+   <h3 className="mt">Demo Data</h3><button className="btn danger" onClick={()=>{if(confirm(mode==='offline'?'Reset demo data in this browser?':'Reset ALL demo data on the server for everyone?'))resetDemo()}}>Reset Demo Data</button></section>}
   {tab==='activity'&&<section className="panel"><h2>Activity Log</h2>
    {state.activity.map(a=><div className="rowline" key={a.id}><span className="grow">{a.text}</span><small className="muted">{new Date(a.at).toLocaleString()}</small></div>)}
    {!state.activity.length&&<p className="muted">No activity yet.</p>}</section>}

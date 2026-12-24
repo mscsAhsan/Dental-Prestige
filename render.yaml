@@ -1,0 +1,26 @@
+# Render fallback (WebSocket real-time). Primary target is Vercel + Turso — see README.
+# NOTE: without a persistent disk, server/data.json is EPHEMERAL on Render (lost on
+# redeploy/restart) and free instances spin down when idle. For durable data either
+# attach a disk (paid) and set DATA_FILE to a path on it, or set the TURSO_* env vars
+# to use Turso here too.
+services:
+  - type: web
+    name: dental-prestige
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # - key: DATA_FILE            # uncomment with a persistent disk mounted at /data
+      #   value: /data/data.json
+      # - key: TURSO_DATABASE_URL   # or use Turso instead of the JSON file
+      #   sync: false
+      # - key: TURSO_AUTH_TOKEN
+      #   sync: false
+    # disk:                         # persistent disk (paid plans)
+    #   name: dental-data
+    #   mountPath: /data
+    #   sizeGB: 1

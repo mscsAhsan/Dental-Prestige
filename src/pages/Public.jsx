@@ -420,7 +420,7 @@ export function ContactPage(){
  const {update,log,notify}=useStore();const [f,setF]=useState({name:'',email:'',phone:'',message:''}),[done,setDone]=useState(false),[err,setErr]=useState('');
  const submit=e=>{e.preventDefault();
   if(!f.name.trim()||!/^\S+@\S+\.\S+$/.test(f.email)||f.phone.replace(/\D/g,'').length<10||!f.message.trim()){setErr('Please complete all fields with a valid email and phone number.');return}
-  update(s=>{s.enquiries.unshift({id:uid('enq'),...f,at:new Date().toISOString(),read:false});log(s,'Contact enquiry from '+f.name);notify(s,'Enquiry received','Thank you — the clinic will reply during opening hours (Mon–Sat 2–9 PM).')});
+  update(s=>{s.enquiries.unshift({id:uid('enq'),...f,at:new Date().toISOString(),read:false});log(s,'Contact enquiry from '+f.name);notify(s,'Enquiry received','Thank you — the clinic will reply during opening hours (Mon–Sat 2–9 PM).','patient:'+f.email.toLowerCase())});
   setDone(true)};
  return <main>
  <PageHero badge="Contact & Appointments" title="Ready to Transform" gold="Your Smile?"
@@ -484,7 +484,7 @@ export function LegalPage({kind}){
   <h1 className="pageh">{priv?'Privacy Policy':'Terms of Use'}</h1><p className="muted">Dental Prestige, Lahore · Last updated 2026</p>
   {priv?<><p>We collect only the details you share when booking or contacting us — your name, email, phone number and message — and use them to manage your appointment and respond to your enquiry.</p>
   <p>We do not sell your personal information. Clinical records are handled confidentially by the treating team.</p>
-  <p>This demo website stores bookings, messages and portal data only in your own browser (localStorage); nothing is sent to a server. Clearing your browser storage removes it.</p>
+  <p>This demo website stores bookings, messages and portal data on the clinic demo server so the patient, doctor and admin portals stay in sync; sample data is labelled demo. Do not enter real medical information in the demo.</p>
   <p>Questions about privacy: <a href={'mailto:'+EMAIL}>{EMAIL}</a> or call <a href={PHONE_LINK}>{PHONE}</a>.</p></>
   :<><p>Appointments are requested through this website and confirmed by the clinic. Opening hours are Monday–Saturday, 2:00 PM – 9:00 PM; Sunday is closed.</p>
   <p>At this time, we do not accept insurance coverage. We offer transparent pricing and flexible payment options for all our services; final pricing is confirmed at the clinic before treatment.</p>
