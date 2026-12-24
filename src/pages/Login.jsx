@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { DOCTORS, PHONE } from '../data';
-import { Icon, Logo, Avatar } from '../components';
+import { Icon, Logo, Avatar, ConnPill } from '../components';
 import { useStore } from '../store';
 
 const ROLES = [
@@ -12,7 +12,7 @@ const ROLES = [
 const HOME = { patient: '/patient', doctor: '/doctor', admin: '/admin' };
 
 export default function Login() {
-  const { session, login, mode } = useStore();
+  const { session, login } = useStore();
   const nav = useNavigate(); const [sp] = useSearchParams();
   const next = sp.get('next');
   const wanted = ['/patient', '/doctor', '/admin'].includes(next) ? next : null;
@@ -43,13 +43,17 @@ export default function Login() {
     }
   };
 
-  return <main className="loginpage"><div className="wrap narrow">
+  return <main className="loginpage"><div className="wrap loginwrap">
+   <div className="loginsplit">
+    <figure className="loginfig" aria-hidden="true">
+      <img src="/assets/login-clinic.webp" alt="" width="1600" height="2000" fetchPriority="high"/>
+      <figcaption><b>Your Calm Dental Home</b><span>Mon–Sat · 2:00 PM – 9:00 PM · Lahore</span></figcaption>
+    </figure>
+    <div className="logincol">
     <div className="loginhead"><Logo />
       <h1 className="pageh">Portal <em>Login</em></h1>
-      <p className="muted">Demo login — a light gate for trying the portals, not real account security.
-        {mode === 'offline' ? ' Server offline: demo works in this browser only.'
-          : mode === 'polling' ? ' Connected: changes sync across devices within a few seconds.'
-          : ' Connected live: changes appear instantly on every device.'}</p>
+      <p className="muted">Appointments, messages and your care team — in one calm place.</p>
+      <div className="loginpill"><ConnPill/></div>
     </div>
     <div className="rolecards" role="radiogroup" aria-label="Choose your role">
       {ROLES.map(r => <button key={r.id} className={'rolecard' + (role === r.id ? ' on' : '')}
@@ -88,6 +92,9 @@ export default function Login() {
         </div>
       </div>
     </form>
-    <p className="small muted center">Mon–Sat 2:00 PM – 9:00 PM · Sunday closed · Lahore · {PHONE} · <Link to="/">Back to website</Link> · <Link to="/book">Book appointment</Link></p>
+    <p className="small muted center loginfoot">Mon–Sat 2:00 PM – 9:00 PM · Sunday closed · Lahore · {PHONE}<br/>
+      <Link to="/">Back to website</Link> · <Link to="/book">Book appointment</Link></p>
+    </div>
+   </div>
   </div></main>;
 }

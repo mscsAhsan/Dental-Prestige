@@ -100,6 +100,7 @@ export default function Doctor() {
     {toast && <div className="toast" role="status">{toast}</div>}
     <p className="demoline">{prof.name} · {mode === 'offline' ? 'Offline demo — this browser only.'
       : mode === 'polling' ? 'Live (polling) — new bookings appear within ~3 seconds.'
+      : mode === 'checking' ? 'Connecting…'
       : 'Live — bookings and messages appear instantly.'} Demo data only.</p>
 
     {tab === 'overview' && <>

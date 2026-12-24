@@ -48,7 +48,8 @@ export function StoreProvider({ children }) {
     return seed();
   });
   const [session, setSession] = useState(loadSession);
-  const [mode, setMode] = useState('offline');
+  const [mode, setMode] = useState('checking'); // checking -> live|polling -> offline; never flash offline first
+  const [health, setHealth] = useState(null); // /api/health diagnostics (no secrets)
   const [presence, setPresence] = useState([]);
   const [toast, setToast] = useState(null);
   const stateRef = useRef(state); stateRef.current = state;
@@ -82,6 +83,7 @@ export function StoreProvider({ children }) {
 
   const fetchState = useCallback(async () => {
     const data = await api(`/api/state?guest=${encodeURIComponent(guest)}`);
+    if (!data || data.ok !== true || !data.state) throw new Error('API unavailable');
     applyServerState(data.state, data.version);
     return data;
   }, [api, applyServerState, guest]);
@@ -96,12 +98,12 @@ export function StoreProvider({ children }) {
       try {
         const data = await api(`/api/changes?since=${versionRef.current}&guest=${encodeURIComponent(guest)}`);
         if (dead) return;
-        if (modeRef.current === 'offline') setMode('polling');
+        if (modeRef.current === 'offline' || modeRef.current === 'checking') setMode('polling');
         if (data.changed) {
           applyServerState(data.state, data.version);
           if (data.event?.text) showToast(data.event.text);
         } else versionRef.current = data.version;
-      } catch { if (!dead && modeRef.current !== 'live') setMode('offline'); }
+      } catch { if (!dead && modeRef.current === 'polling') setMode('offline'); }
     };
     const connectWs = () => {
       try {
@@ -127,13 +129,23 @@ export function StoreProvider({ children }) {
       } catch { /* polling fallback */ }
     };
     (async () => {
-      try {
-        await fetchState();
-        if (dead) return;
-        setMode(m => (m === 'live' ? m : 'polling'));
-        connectWs();
-        poll();
-      } catch { if (!dead) setMode('offline'); }
+      // Retry with backoff before declaring offline — a cold serverless
+      // function or a just-redeployed site must not flash "Server offline".
+      for (let attempt = 0; attempt < 3 && !dead; attempt++) {
+        try {
+          const h = await api('/api/health').catch(() => null);
+          if (h && typeof h.ok === 'boolean' && !dead) setHealth(h);
+          await fetchState();
+          if (dead) return;
+          setMode(m => (m === 'live' ? m : 'polling'));
+          connectWs();
+          poll();
+          return;
+        } catch {
+          if (attempt < 2) await new Promise(r => setTimeout(r, 700 * (attempt + 1) * (attempt + 1)));
+        }
+      }
+      if (!dead) { setMode('offline'); poll(); }
     })();
     return () => { dead = true; clearTimeout(pollTimer); clearTimeout(wsRetry); try { ws?.close(); } catch {} };
   }, [session?.token]);
@@ -158,7 +170,7 @@ export function StoreProvider({ children }) {
     const r = fn(next);
     const final = r === undefined ? next : r;
     setState(final);
-    if (modeRef.current === 'offline') return;
+    if (modeRef.current === 'offline' || modeRef.current === 'checking') return;
     const batch = queueRef.current || (queueRef.current = { fields: {} });
     COLLECTIONS.forEach(key => {
       const before = new Map((prev[key] || []).map(x => [x.id, JSON.stringify(x)]));
@@ -239,7 +251,10 @@ export function StoreProvider({ children }) {
   }, [api, fetchState, showToast]);
 
   const thread = session?.role === 'patient' && session.email ? session.email : guest;
-  return <Ctx.Provider value={{ state, update, log, notify, session, login, logout, mode, presence,
+  const refreshHealth = useCallback(async () => {
+    try { const h = await api('/api/health'); if (typeof h?.ok === 'boolean') { setHealth(h); return h; } return null; } catch { return null; }
+  }, [api]);
+  return <Ctx.Provider value={{ state, update, log, notify, session, login, logout, mode, health, refreshHealth, presence,
     bookAppointment, resetDemo, showToast, guest, thread }}>
     {children}
     {toast && <div className="globtoast" key={toast.key} role="status">{toast.text}</div>}

@@ -45,13 +45,21 @@ const PageHero=({badge,title,gold,sub,children})=><section className="pagehero">
 </div></section>;
 
 export const ServiceCard=({s,i=0,large=false})=><article className={'card svc reveal'+(large?' svc-lg':'')} style={delay(i)}>
- <div className="svc-top"><span className="icobox"><Icon n={s.icon} s={26}/></span><span className="cattag">{s.cat}</span></div>
+ <Link className="svcimg" to={'/services/'+s.id} aria-label={s.name}>
+  <img src={'/assets/services/'+s.id+'-700.webp'} srcSet={'/assets/services/'+s.id+'-700.webp 700w, /assets/services/'+s.id+'.webp 1400w'}
+   sizes="(max-width:720px) 92vw, (max-width:1080px) 46vw, 300px" alt={s.name+' illustration'} loading="lazy" width="700" height="525"/>
+  <span className="cattag svcimg-tag">{s.cat}</span></Link>
+ <div className="svc-body">
+ <div className="svc-top"><span className="icobox"><Icon n={s.icon} s={24}/></span></div>
  <h3>{s.name}</h3><p>{s.desc}</p>
  <p className="visitinfo"><span><Icon n="pin" s={15}/> In-clinic</span><span aria-hidden="true">·</span><span><Icon n="video" s={15}/> Video consult available</span></p>
- <div className="cardact"><Link to={'/services/'+s.id}>Details →</Link><Link className="btn gold sm" to={'/book?service='+s.id}>Book</Link></div></article>;
+ <div className="cardact"><Link to={'/services/'+s.id}>Details →</Link><Link className="btn gold sm" to={'/book?service='+s.id}>Book</Link></div></div></article>;
 
 export const DoctorCard=({d,i=0})=><article className="card doc reveal" style={delay(i)}>
- <div className="docpanel"><Avatar name={d.name} size={84}/><span className="docfocus">{d.focus}</span></div>
+ <Link className="docimg" to={'/team/'+d.id} aria-label={d.name}>
+  <img src={'/assets/doctors/'+d.id+'-500.webp'} srcSet={'/assets/doctors/'+d.id+'-500.webp 500w, /assets/doctors/'+d.id+'.webp 1000w'}
+   sizes="(max-width:720px) 82vw, (max-width:1080px) 46vw, 300px" alt={d.name+' portrait illustration'} loading="lazy" width="500" height="625"/>
+  <span className="docfocus docimg-tag">{d.focus}</span></Link>
  <h3>{d.name}</h3><p className="cred">{d.cred}</p>
  <div className="focustags">{d.focus.split('&').map(t=><span key={t}>{t.trim()}</span>)}</div>
  <div className="cardact"><Link to={'/team/'+d.id}>View Profile →</Link><Link className="btn gold sm" to={'/book?doctor='+d.id}>Book</Link></div></article>;
@@ -95,6 +103,20 @@ const Stats=()=><div className="stats">
   <b><Counter to={v} suffix={suf} decimals={dec}/></b><span>{l}</span></div>)}
 </div>;
 
+
+const GALLERY=[['reception','Reception & Welcome'],['treatment','Treatment Suite'],['consult','Consultation'],
+ ['sterile','Sterilisation & Safety'],['waiting','Calm Waiting Lounge'],['smile-studio','Smile Studio']];
+export const Gallery=()=><>
+ <Head badge="Inside Dental Prestige" title="A Calm, Aesthetic" gold="Clinic Space"
+  sub="Hygienic, welcoming and designed around your comfort — take a look inside."/>
+ <div className="gallery">{GALLERY.map(([id,label],i)=>
+  <figure className="gfig reveal" key={id} style={delay(i)}>
+   <img src={'/assets/gallery/'+id+'-800.webp'} srcSet={'/assets/gallery/'+id+'-800.webp 800w, /assets/gallery/'+id+'.webp 1600w'}
+    sizes="(max-width:720px) 92vw, (max-width:1080px) 46vw, 400px" alt={label+' at Dental Prestige — illustration'}
+    loading="lazy" width="800" height="600"/>
+   <figcaption>{label}</figcaption></figure>)}</div>
+</>;
+
 export function Home(){
  const {state}=useStore();const svcs=visS(state),docs=visD(state);
  const [showAllSvc,setShowAllSvc]=useState(false);const [showAllRev,setShowAllRev]=useState(false);
@@ -117,10 +139,13 @@ export function Home(){
     <li><Icon n="video" s={16}/> Video Consults Available</li>
    </ul>
   </div>
-  <div className="hero-art" aria-hidden="true">
-   <div className="hero-glow"/>
-   <svg className="smilearc" viewBox="0 0 400 220" fill="none"><path d="M30 40 Q200 230 370 40" stroke="url(#arcg)" strokeWidth="3" strokeLinecap="round" strokeDasharray="2 10"/><defs><linearGradient id="arcg" x1="0" x2="1"><stop offset="0" stopColor="#FFE27A" stopOpacity=".1"/><stop offset=".5" stopColor="#F5C518"/><stop offset="1" stopColor="#FFE27A" stopOpacity=".1"/></linearGradient></defs></svg>
-   <div className="hero-tooth"><Tooth s={210}/></div>
+  <div className="hero-art">
+   <img className="hero-img" src="/assets/hero-clinic-1200.webp"
+    srcSet="/assets/hero-clinic-1200.webp 1200w, /assets/hero-clinic.webp 2400w"
+    sizes="(max-width:1080px) 94vw, 580px" alt="Dental Prestige clinic illustration — calm treatment space with dental chair"
+    width="1200" height="800" fetchPriority="high"/>
+   <div className="hero-glow" aria-hidden="true"/>
+   
    <span className="orbitchip oc1"><Icon n="anchor" s={15}/> Implants</span>
    <span className="orbitchip oc2"><Icon n="smile" s={15}/> Clear Aligners</span>
    <span className="orbitchip oc3"><Icon n="sun" s={15}/> Teeth Whitening</span>
@@ -146,8 +171,8 @@ export function Home(){
 
  <section className="section alt"><div className="wrap">
   <div className="split">
-   <div className="artbox rich" aria-hidden="true"><Tooth s={160}/><div className="artline"/><p>Comfort · Precision · Care</p>
-    <div className="artchips"><span>13 Services</span><span>8 Dentists</span><span>5.0 Rated</span></div></div>
+   <figure className="artfig"><img src="/assets/about-clinic-1000.webp" srcSet="/assets/about-clinic-1000.webp 1000w, /assets/about-clinic.webp 2000w" sizes="(max-width:820px) 94vw, 580px" alt="Inside Dental Prestige — calm, aesthetic clinic illustration" loading="lazy" width="1000" height="750"/>
+    <figcaption><span>Comfort · Precision · Care</span><span className="artchips"><span>13 Services</span><span>8 Dentists</span><span>5.0 Rated</span></span></figcaption></figure>
    <div><span className="pill"><Icon n="heart" s={14}/> About Dental Prestige</span>
     <h2>Where Comfort Meets <em>Excellence</em></h2>
     <p>At Dental Prestige, we believe that exceptional dental care goes beyond technical expertise. We've created a calm, welcoming environment where modern dentistry meets genuine compassion.</p>
@@ -182,6 +207,8 @@ export function Home(){
   <div className="grid3">{(showAllRev?reviews:reviews.slice(0,6)).map((r,i)=><ReviewCard key={r.name} r={r} i={i}/>)}</div>
   {reviews.length>6&&<div className="center mt"><button className="btn outline lg" aria-expanded={showAllRev} onClick={()=>setShowAllRev(v=>!v)}>{showAllRev?'View Less':`View More Reviews (+${reviews.length-6})`}</button></div>}
  </div></section>
+
+ <section className="section"><div className="wrap"><Gallery/></div></section>
 
  <section className="section alt"><div className="wrap narrow">
   <Head badge="FAQ" title="Common" gold="Questions" sub="Hours, booking, video consults and payment — answered."/>
@@ -260,8 +287,8 @@ export function ServiceDetail(){
     <h2>About <em>{s.name}</em></h2><p className="lead2">{s.detail}</p>
     <h3 className="mt">Why patients choose it</h3>
     <ul className="checklist">{benefits.map(b=><li key={b}><Icon n="check" s={17}/>{b}</li>)}</ul></div>
-   <div className="artbox rich" aria-hidden="true"><Tooth s={150}/><div className="artline"/><p>{s.name}</p>
-    <div className="artchips"><span>{s.cat}</span><span>In-clinic / Video</span></div></div>
+   <figure className="artfig"><img src={'/assets/services/'+s.id+'.webp'} srcSet={'/assets/services/'+s.id+'-700.webp 700w, /assets/services/'+s.id+'.webp 1400w'} sizes="(max-width:820px) 94vw, 580px" alt={s.name+' illustration'} loading="lazy" width="1400" height="1050"/>
+    <figcaption><span>{s.name}</span><span className="artchips"><span>{s.cat}</span><span>In-clinic / Video</span></span></figcaption></figure>
   </div>
   <h2 className="mt2 center">How Treatment <em>Works</em></h2>
   <div className="journey mt">{steps.map(([t,d],i)=>
@@ -333,7 +360,8 @@ export function DoctorProfile(){
  <section className="section page-body"><div className="wrap">
   <Link className="back" to="/team">← All Dentists</Link>
   <div className="split mt detail-split">
-   <div className="card profile rich-profile"><Avatar name={d.name} size={128}/>
+   <div className="card profile rich-profile">
+    <img className="profile-img" src={'/assets/doctors/'+d.id+'.webp'} srcSet={'/assets/doctors/'+d.id+'-500.webp 500w, /assets/doctors/'+d.id+'.webp 1000w'} sizes="(max-width:820px) 94vw, 520px" alt={d.name+' portrait illustration'} width="1000" height="1250"/>
     <h2>{d.name}</h2><p className="cred">{d.cred}</p>
     <div className="focustags center-tags">{d.focus.split('&').map(t=><span key={t}>{t.trim()}</span>)}</div>
     <div className="summary profile-meta">
@@ -377,8 +405,8 @@ export function AboutPage(){
     <ul className="checklist">{['Professional and caring dental team','Modern, aesthetic clinic environment','Comprehensive range of dental services','Focus on patient comfort and safety'].map(x=><li key={x}><Icon n="check" s={17}/>{x}</li>)}</ul>
     <div className="ctas left"><Link className="btn gold lg" to="/book">Book Your Appointment Now</Link>
      <Link className="btn outline lg" to="/team">Meet the Team</Link></div></div>
-   <div className="artbox rich" aria-hidden="true"><Tooth s={160}/><div className="artline"/><p>Your Calm Dental Home · Lahore</p>
-    <div className="artchips"><span>Comfort</span><span>Precision</span><span>Care</span></div></div>
+   <figure className="artfig"><img src="/assets/smile-1000.webp" srcSet="/assets/smile-1000.webp 1000w, /assets/smile.webp 2000w" sizes="(max-width:820px) 94vw, 580px" alt="A bright, healthy smile illustration" loading="lazy" width="1000" height="700"/>
+    <figcaption><span>Your Calm Dental Home · Lahore</span><span className="artchips"><span>Comfort</span><span>Precision</span><span>Care</span></span></figcaption></figure>
   </div>
   <div className="mt2"><Stats/></div>
   <div className="grid4 mt2">{cards.map(([ic,t,d],i)=>

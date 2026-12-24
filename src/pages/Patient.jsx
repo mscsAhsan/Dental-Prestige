@@ -36,7 +36,7 @@ export default function Patient(){
  return <Shell title="Patient Portal" groups={GROUPS} active={tab} setActive={setTab} searchPh="Search appointments…"
    onSearch={q=>{setTab('appointments');say(q?`Showing appointments — use filters for “${q}”`:'Appointments')}} badgeMap={{notifications:state.notifications.filter(n=>!n.read).length,messages:state.patientMessages.filter(m=>!m.read).length}}>
   {toast&&<div className="toast" role="status">{toast}</div>}
-  <p className="demoline">Demo patient portal{session?` — ${session.name}`:''} · {mode==='offline'?'server offline, data stays in this browser.':'bookings, messages and status updates sync with the clinic in real time.'}</p>
+  <p className="demoline">Demo patient portal{session?` — ${session.name}`:''} · {mode==='offline'?'offline demo mode — data stays in this browser.':mode==='checking'?'connecting to the clinic…':'bookings, messages and status updates sync with the clinic in real time.'}</p>
   {tab==='overview'&&<><div className="kpis">
     <Kpi icon="cal" label="Upcoming Appointments" value={upcoming.length}/>
     <Kpi icon="video" label="Video Consultations" value={mine.filter(a=>a.mode==='Video'&&a.status!=='Cancelled').length}/>

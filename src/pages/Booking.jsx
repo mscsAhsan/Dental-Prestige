@@ -49,7 +49,7 @@ export default function Booking(){
   <p><span>When</span><b>{fmtDate(done.date)} · {done.time}</b></p><p><span>Type</span><b>{done.mode}</b></p><p><span>Status</span><b>Requested</b></p></div>
   <div className="ctas"><Link className="btn gold lg" to="/patient">View in Patient Portal</Link>
   <button className="btn outline lg" onClick={()=>{setDone(null);setStep(1);setF({service:'',doctor:'',mode:'In-person',date:'',time:'',name:'',email:'',phone:'',notes:''})}}>Book Another</button></div>
-  <p className="small muted">{mode==='offline'?'Demo booking — stored only in this browser (server offline).':'The clinic and your dentist have been notified — track it in your Patient Portal.'}</p></div></div></main>;
+  <p className="small muted">{mode==='offline'?'Offline demo mode — this booking is stored in this browser.':'The clinic and your dentist have been notified — track it in your Patient Portal.'}</p></div></div></main>;
  const steps=['Service','Dentist','Date & Time','Your Details','Review'];
  return <main className="section page"><div className="wrap">
  <div className="shead"><span className="pill"><Icon n="cal" s={14}/> Book Appointment</span>

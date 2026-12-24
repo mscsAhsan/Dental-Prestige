@@ -1,7 +1,7 @@
 import React,{useMemo,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {SERVICES,DOCTORS,REVIEWS,svcName,docName,fmtDate} from '../data';
-import {Icon,Stars,Avatar} from '../components';
+import {Icon,Stars,Avatar,ConnPill} from '../components';
 import {useStore,uid} from '../store';
 import {Shell,Kpi,Status} from './Dash';
 
@@ -10,8 +10,33 @@ const GROUPS=[{label:'Manage',items:[['overview','Overview','chart'],['appointme
 {label:'System',items:[['settings','Website Settings','settings'],['activity','Activity Log','doc']]}];
 const PAGE=6;
 
+
+function HealthPanel({mode,health,refreshHealth}){
+ const h=health;
+ return <section className="panel healthpanel"><div className="panelhead"><h2>Database &amp; Connection</h2>
+  <span className="healthact"><ConnPill compact/>
+  <button className="btn outline sm" onClick={refreshHealth}>Re-check</button></span></div>
+  {!h?<p className="muted">{mode==='checking'?'Checking connection…':'No health data yet — tap Re-check. If this persists, the API is unreachable (static hosting or a failed deploy).'}</p>
+  :<><div className="healthgrid">
+   <p><span>API</span><b>{h.ok?'Up':'Up — database error ('+(h.error||'unknown')+')'}</b></p>
+   <p><span>Store</span><b>{h.store==='turso'?'Turso (libSQL)':h.store==='memory'?'In-memory (temporary)':'Local file'}</b></p>
+   <p><span>Turso URL env</span><b>{h.env?.url?'Present ('+h.env.urlVar+')':'Missing'}</b></p>
+   <p><span>Turso token env</span><b>{h.env?.token?'Present ('+h.env.tokenVar+')':'Missing'}</b></p>
+   <p><span>Mode</span><b>{h.mode}{h.vercel?' · Vercel':''}</b></p>
+   <p><span>Data version</span><b>{h.version??'—'}</b></p>
+  </div>
+  {h.store==='memory'&&<p className="healthwarn">⚠ The API is running but no Turso database is connected, so data is temporary and will not sync reliably across devices.
+   Fix: in <b>Vercel → Project → Settings → Environment Variables</b> add <code>TURSO_DATABASE_URL</code> and <code>TURSO_AUTH_TOKEN</code>
+   (aliases <code>TURSO_URL</code>/<code>TURSO_TOKEN</code> also work), then <b>redeploy</b> — env changes only apply to new deployments.
+   Verify at <code>/api/health</code>: it should show <code>"turso":true</code>.</p>}
+  {h.ok&&h.turso&&<p className="healthok">✓ Live database connected — bookings, chat and status changes sync across devices.</p>}
+  {!h.ok&&h.hint&&<p className="healthwarn">⚠ {h.hint}</p>}
+  </>}
+ </section>;
+}
+
 export default function Admin(){
- const {state,update,log,notify,presence,mode,resetDemo}=useStore();
+ const {state,update,log,notify,presence,mode,health,refreshHealth,resetDemo}=useStore();
  const [tab,setTab]=useState('overview'),[toast,setToast]=useState(''),[q,setQ]=useState(''),[filter,setFilter]=useState('All'),[sort,setSort]=useState('date'),[page,setPage]=useState(1),[detail,setDetail]=useState(null);
  const [reply,setReply]=useState(''),[ann,setAnn]=useState(state.announcement.text),[threadSel,setThreadSel]=useState(null);
  const say=t=>{setToast(t);setTimeout(()=>setToast(''),3500)};
@@ -38,7 +63,7 @@ export default function Admin(){
  return <Shell title="Admin Dashboard" groups={GROUPS} active={tab} setActive={t=>{setTab(t);setPage(1)}} searchPh="Search appointments, patients…"
    onSearch={v=>{setQ(v);setTab('appointments');setPage(1)}} badgeMap={{chat:unreadEnq,appointments:state.appointments.filter(a=>a.status==='Requested').length}}>
   {toast&&<div className="toast" role="status">{toast}</div>}
-  <p className="demoline">Demo admin — {mode==='offline'?'server offline, changes stay in this browser.':mode==='polling'?'live (polling): bookings, chat and visibility sync across devices within ~3 seconds.':'live: bookings, chat and visibility sync instantly across devices.'} No real patient data.</p>
+  <p className="demoline">Demo admin — {mode==='offline'?'offline demo mode — changes stay in this browser.':mode==='checking'?'connecting to the database…':mode==='polling'?'live (polling): bookings, chat and visibility sync across devices within ~3 seconds.':'live: bookings, chat and visibility sync instantly across devices.'} No real patient data.</p>
   {tab==='overview'&&<><div className="kpis">
    <Kpi icon="cal" label="Total Appointments" value={state.appointments.length}/>
    <Kpi icon="bell" label="Awaiting Confirmation" value={state.appointments.filter(a=>a.status==='Requested').length}/>
@@ -98,13 +123,13 @@ export default function Admin(){
    <p className="muted">No insurance accepted. Transparent pricing confirmed at the clinic; this demo invents no amounts.</p>
    {state.appointments.map(a=><div className="rowline" key={a.id}><div className="grow"><b>{a.patient}</b><p className="muted small">{svcName(a.service)} · {fmtDate(a.date)} · Ref {a.ref}</p></div>
     <Status s={a.status}/><span>To confirm at clinic</span></div>)}</section>}
-  {tab==='settings'&&<section className="panel"><h2>Website Settings</h2>
+  {tab==='settings'&&<><HealthPanel mode={mode} health={health} refreshHealth={refreshHealth}/><section className="panel"><h2>Website Settings</h2>
    <label>Announcement banner<textarea rows="3" value={ann} onChange={e=>setAnn(e.target.value)} placeholder="e.g. Now open Mon–Sat 2–9 PM — book your visit today."/></label>
    <div className="ctas left"><button className="btn gold" onClick={()=>{update(s=>{s.announcement={text:ann.trim(),published:!!ann.trim()};log(s,'Announcement published')});say('Announcement published to website ✓')}}>Publish Announcement</button>
     <button className="btn outline" onClick={()=>{setAnn('');update(s=>{s.announcement={text:'',published:false};log(s,'Announcement removed')});say('Announcement removed ✓')}}>Remove Announcement</button>
     <Link className="btn outline" to="/">Preview Website</Link></div>
    <p className="small muted">Current status: {state.announcement.published?`Published — “${state.announcement.text}”`:'No announcement published.'}</p>
-   <h3 className="mt">Demo Data</h3><button className="btn danger" onClick={()=>{if(confirm(mode==='offline'?'Reset demo data in this browser?':'Reset ALL demo data on the server for everyone?'))resetDemo()}}>Reset Demo Data</button></section>}
+   <h3 className="mt">Demo Data</h3><button className="btn danger" onClick={()=>{if(confirm(mode==='offline'?'Reset demo data in this browser?':'Reset ALL demo data on the server for everyone?'))resetDemo()}}>Reset Demo Data</button></section></>}
   {tab==='activity'&&<section className="panel"><h2>Activity Log</h2>
    {state.activity.map(a=><div className="rowline" key={a.id}><span className="grow">{a.text}</span><small className="muted">{new Date(a.at).toLocaleString()}</small></div>)}
    {!state.activity.length&&<p className="muted">No activity yet.</p>}</section>}

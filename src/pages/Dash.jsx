@@ -9,7 +9,7 @@ export function Shell({title,groups,active,setActive,children,searchPh,onSearch,
  useEffect(()=>{const h=e=>{if(e.key==='Escape'){setDrawer(false);setBell(false);setProf(false)}};document.addEventListener('keydown',h);return()=>document.removeEventListener('keydown',h)},[]);
  const side=<>
   <div className="side-logo"><Logo/><span className="demotag">DEMO</span></div>
-  <div className="side-session"><span className={"dot"+(mode!=="offline"?" on":"")}/><span>{mode==="live"?"Live":mode==="polling"?"Live (polling)":"Offline demo"}{mode==="live"&&presence.length?` · ${presence.length} online`:""}</span></div>
+  <div className="side-session"><span className={"dot"+(mode!=="offline"?" on":"")}/><span>{mode==="live"?"Live":mode==="polling"?"Live (polling)":mode==="checking"?"Connecting…":"Offline demo"}{mode==="live"&&presence.length?` · ${presence.length} online`:""}</span></div>
   {groups.map(g=><div className="sidegroup" key={g.label}><p>{g.label}</p>
    {g.items.map(([id,label,icon])=><button key={id} className={active===id?'on':''} onClick={()=>{setActive(id);setDrawer(false)}}>
     <Icon n={icon} s={18}/><span>{label}</span>{badgeMap[id]>0&&<span className="badge">{badgeMap[id]}</span>}</button>)}</div>)}
@@ -28,7 +28,7 @@ export function Shell({title,groups,active,setActive,children,searchPh,onSearch,
      {bell&&<div className="pop"><b>Notifications</b>{state.notifications.slice(0,6).map(n=><p key={n.id}><b>{n.title}</b><br/><small>{n.body}</small></p>)}
       {!state.notifications.length&&<p className="muted">No notifications.</p>}</div>}</div>
     <div className="popwrap"><button className="profbtn" aria-label="Profile menu" onClick={()=>{setProf(v=>!v);setBell(false)}}><Avatar name={session?.name||state.profile.name} size={38}/><span>{session?.name||state.profile.name}</span><Icon n="chev" s={14}/></button>
-     {prof&&<div className="pop right"><p className="small muted">{session?`${session.name} · ${session.role}`:'Not logged in'} · {mode==="live"?"Live":mode==="polling"?"Live (polling)":"Offline demo"}</p>
+     {prof&&<div className="pop right"><p className="small muted">{session?`${session.name} · ${session.role}`:'Not logged in'} · {mode==="live"?"Live":mode==="polling"?"Live (polling)":mode==="checking"?"Connecting…":"Offline demo"}</p>
       <Link to={portalHref(session,'patient')}>Patient Portal</Link><Link to={portalHref(session,'doctor')}>Doctor Portal</Link><Link to={portalHref(session,'admin')}>Admin</Link>
       <Link to="/book">Book Appointment</Link><Link to="/">Website Home</Link>
       {session&&<button className="poplogout" onClick={()=>{logout();nav('/login')}}>Log out</button>}</div>}</div>

@@ -60,15 +60,36 @@ export function Header(){
 }
 
 export function Footer(){
- const {state,session,mode}=useStore();
- return <footer className="footer"><div className="wrap fgrid">
-  <div><Logo/><p>Your Calm Dental Home. Modern dentistry focused on comfort, precision, and long-term oral health.</p>
-   <p className="small muted">Demo website — {mode==='offline'?'server offline, data stays in this browser (localStorage).':'bookings, chat and portals sync across devices in real time.'}</p></div>
-  <div><h4>Services</h4>{SERVICES.filter(s=>!state.hiddenServices.includes(s.id)).slice(0,6).map(s=><Link key={s.id} to={'/services/'+s.id}>{s.name}</Link>)}<Link to="/services">All Services</Link></div>
-  <div><h4>Quick Links</h4><Link to="/about">About</Link><Link to="/team">Our Team</Link><Link to="/reviews">Reviews</Link><Link to="/faq">FAQ</Link><Link to="/book">Book Appointment</Link><Link to={portalHref(session,'patient')}>Patient Portal</Link><Link to={portalHref(session,'doctor')}>Doctor Portal</Link><Link to={portalHref(session,'admin')}>Admin</Link><Link to="/login">Login</Link></div>
-  <div><h4>Contact</h4><a href={PHONE_LINK}><Icon n="phone" s={15}/> {PHONE}</a><a href={'mailto:'+EMAIL}><Icon n="mail" s={15}/> {EMAIL}</a>
-   <p><Icon n="clock" s={15}/> Mon–Sat: 2:00 PM – 9:00 PM<br/><span className="muted">Sunday: Closed</span></p><p><Icon n="pin" s={15}/> Lahore</p></div>
- </div><div className="wrap fbot"><span>© 2026 Dental Prestige. All rights reserved.</span><span><Link to="/privacy">Privacy Policy</Link> · <Link to="/terms">Terms</Link></span></div></footer>
+ const {state,session}=useStore();
+ return <footer className="footer"><div className="wrap">
+  <div className="fgrid">
+  <div className="fbrand"><Logo/>
+   <p className="ftag">Your Calm Dental Home. Modern dentistry focused on comfort, precision, and long-term oral health.</p>
+   <div className="fmeta"><ConnPill compact/></div>
+   <p className="small fmuted">13 services · 8 dentists · 5.0 Google rating</p></div>
+  <nav className="fcol" aria-label="Services"><h4>Services</h4>
+   {SERVICES.filter(s=>!state.hiddenServices.includes(s.id)).slice(0,6).map(s=><Link key={s.id} to={'/services/'+s.id}>{s.name}</Link>)}
+   <Link className="fall" to="/services">All 13 Services →</Link></nav>
+  <nav className="fcol" aria-label="Quick links"><h4>Quick Links</h4>
+   <Link to="/about">About</Link><Link to="/team">Our Team</Link><Link to="/reviews">Reviews</Link>
+   <Link to="/faq">FAQ</Link><Link to="/book">Book Appointment</Link>
+   <Link to={portalHref(session,'patient')}>Patient Portal</Link>
+   <Link to={portalHref(session,'doctor')}>Doctor Portal</Link>
+   <Link to={portalHref(session,'admin')}>Admin</Link><Link to="/login">Login</Link></nav>
+  <div className="fcol fcontact"><h4>Contact</h4>
+   <a href={PHONE_LINK}><Icon n="phone" s={15}/><span>{PHONE}</span></a>
+   <a href={'mailto:'+EMAIL}><Icon n="mail" s={15}/><span>{EMAIL}</span></a>
+   <p className="frow"><Icon n="clock" s={15}/><span>Mon–Sat: 2:00 PM – 9:00 PM<br/><span className="fmuted">Sunday: Closed</span></span></p>
+   <p className="frow"><Icon n="pin" s={15}/><span>Lahore</span></p>
+   <div className="fctas"><Link className="btn gold sm" to="/book">Book Now</Link>
+    <a className="btn fwa sm" href={WA} target="_blank" rel="noreferrer">WhatsApp</a></div></div>
+  </div>
+  <div className="fbot">
+   <span>© 2026 Dental Prestige. All rights reserved.</span>
+   <span className="flegal"><Link to="/privacy">Privacy Policy</Link><span aria-hidden="true">·</span><Link to="/terms">Terms</Link></span>
+   <span className="fmuted">Mon–Sat 2:00 PM – 9:00 PM · Lahore · {PHONE}</span>
+  </div>
+ </div></footer>
 }
 
 function aiReply(q){
@@ -119,5 +140,14 @@ export function Floats(){
   </div>
   {!['/book','/login'].includes(loc.pathname)&&<div className="mobilebar"><a href={PHONE_LINK}><Icon n="phone" s={17}/> Call Now</a><Link to="/book">Book Appointment</Link></div>}
  </>
+}
+export function ConnPill({compact=false}){
+ const {mode,health}=useStore();
+ const online=mode==='live'||mode==='polling';
+ const label=mode==='checking'?'Connecting…'
+  :online?(health?.turso?'Live database connected':mode==='live'?'Live — connected':'Live database connected')
+  :'Offline demo mode';
+ const cls=mode==='checking'?'checking':online?'online':'offline';
+ return <span className={'connpill '+cls} role="status"><span className="conndot"/>{label}{!compact&&online&&<small>{mode==='live'?'instant sync':'syncs in seconds'}</small>}</span>;
 }
 export const Avatar=({name,size=64})=><span className="avatar" style={{width:size,height:size,fontSize:size*.34}} aria-hidden="true">{initials(name)}</span>;
