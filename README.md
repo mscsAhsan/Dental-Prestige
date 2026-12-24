@@ -1,6 +1,8 @@
 # Dental Prestige — React + Vite Website
 
-Luxury black + gold website for Dental Prestige, Lahore ("Your Calm Dental Home"):
+Premium mint + deep-teal + yellow website for Dental Prestige, Lahore ("Your Calm Dental Home") —
+light mint base, white floating pill navigation, inset deep-teal hero/page panels with
+rounded corners, yellow pill CTAs, white cards with soft shadows:
 public site (home, 13 services, 8 dentists, about, reviews, contact, FAQ, global search),
 multi-step booking (Mon–Sat 2:00 PM–9:00 PM, Sunday closed, in-person/video),
 full patient portal + admin dashboard shells, simulated video consultation room,
@@ -29,7 +31,7 @@ so deep links like `/services/implants` survive a reload.
 - Reset demo data from Patient Portal → Profile & Settings, or Admin → Website Settings.
 
 ## Assets / size tradeoff
-SVG gold line-art only (logo, icons, initials avatars) — no photos. This keeps the ZIP
+SVG line-art only (yellow tooth logo/art, icons, teal initials avatars) — no photos. This keeps the ZIP
 small and the site very fast, at the cost of no real clinic/doctor photography. A photo
 version can be added later with real images supplied by the clinic (larger ZIP, slower
 first load). Fonts: Playfair Display + Inter from Google Fonts with serif/sans fallbacks.

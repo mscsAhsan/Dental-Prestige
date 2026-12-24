@@ -96,7 +96,7 @@ export default function Admin(){
     <button className="btn outline" onClick={()=>{setAnn('');update(s=>{s.announcement={text:'',published:false};log(s,'Announcement removed')});say('Announcement removed ✓')}}>Remove Announcement</button>
     <Link className="btn outline" to="/">Preview Website</Link></div>
    <p className="small muted">Current status: {state.announcement.published?`Published — “${state.announcement.text}”`:'No announcement published.'}</p>
-   <h3 className="mt">Demo Data</h3><button className="btn danger" onClick={()=>{if(confirm('Reset all demo data in this browser?')){localStorage.removeItem('dental-prestige-v1');location.reload()}}}>Reset Demo Data</button></section>}
+   <h3 className="mt">Demo Data</h3><button className="btn danger" onClick={()=>{if(confirm('Reset all demo data in this browser?')){localStorage.removeItem('dental-prestige-v2');localStorage.removeItem('dental-prestige-v1');location.reload()}}}>Reset Demo Data</button></section>}
   {tab==='activity'&&<section className="panel"><h2>Activity Log</h2>
    {state.activity.map(a=><div className="rowline" key={a.id}><span className="grow">{a.text}</span><small className="muted">{new Date(a.at).toLocaleString()}</small></div>)}
    {!state.activity.length&&<p className="muted">No activity yet.</p>}</section>}

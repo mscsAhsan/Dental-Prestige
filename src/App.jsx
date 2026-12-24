@@ -18,16 +18,13 @@ const Admin=lazy(()=>import('./pages/Admin'));
 const Video=lazy(()=>import('./pages/Video'));
 const prefetch=()=>{import('./pages/Public');import('./pages/Booking');import('./pages/Patient');import('./pages/Admin');import('./pages/Video')};
 function ScrollTop(){const {pathname}=useLocation();useEffect(()=>{window.scrollTo(0,0)},[pathname]);return null}
-function Reveal(){const {pathname}=useLocation();useEffect(()=>{
- const els=document.querySelectorAll('.reveal:not(.in)');
- const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.08});
- els.forEach(el=>io.observe(el));const t=setTimeout(()=>els.forEach(el=>el.classList.add('in')),1200);
- return()=>{io.disconnect();clearTimeout(t)}},[pathname]);return null}
+/* V3: content is visible by default. No IntersectionObserver gating —
+   .reveal is a subtle visible-start animation in styles.css only. */
 export default function App(){
  const {pathname}=useLocation();
  const dash=pathname.startsWith('/patient')||pathname.startsWith('/admin')||pathname.startsWith('/video');
  useEffect(()=>{const t=setTimeout(prefetch,600);return()=>clearTimeout(t)},[]);
- return <><ScrollTop/><Reveal/>
+ return <><ScrollTop/>
   {!dash&&<Header/>}
   <Suspense fallback={<div className="invisible-fallback" aria-hidden="true"/>}>
   <Routes>

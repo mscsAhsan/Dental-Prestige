@@ -27,7 +27,7 @@ export default function Patient(){
     <Link className="btn outline sm" to={`/book?service=${a.service}&doctor=${a.doctor==='first-available'?'':a.doctor}`}>Book Again</Link>
    </div></div>
    {resched===a.id&&<div className="resched"><h4>Pick a new day &amp; time (Mon–Sat, Sunday closed)</h4>
-    <div className="days">{nextDays(14).map(d=>{const sun=d.getDay()===0,v=d.toISOString().slice(0,10);
+    <div className="days">{nextDays(14).map(d=>{const sun=d.getDay()===0,v=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
      return <button key={v} disabled={sun} className={rd===v?'on':''} onClick={()=>setRd(v)}><small>{d.toLocaleDateString('en-GB',{weekday:'short'})}</small><b>{d.getDate()}</b><small>{sun?'Closed':d.toLocaleDateString('en-GB',{month:'short'})}</small></button>})}</div>
     {rd&&<Slots value={rt} onPick={setRt}/>}
     <div className="ctas left"><button className="btn gold sm" disabled={!rd||!rt} onClick={()=>{act(a.id,x=>{x.date=rd;x.time=rt;x.status='Requested'},'Appointment rescheduled');setResched(null)}}>Confirm Reschedule</button>
@@ -83,7 +83,7 @@ export default function Patient(){
     {['name','email','phone','city'].map(k=><label key={k}>{k[0].toUpperCase()+k.slice(1)}
      <input value={state.profile[k]} onChange={e=>update(s=>s.profile[k]=e.target.value)}/></label>)}
     <button className="btn gold">Save Profile</button></form>
-   <button className="btn danger mt" onClick={()=>{if(confirm('Reset all demo data in this browser?')){localStorage.removeItem('dental-prestige-v1');location.reload()}}}>Reset Demo Data</button></section>
+   <button className="btn danger mt" onClick={()=>{if(confirm('Reset all demo data in this browser?')){localStorage.removeItem('dental-prestige-v2');localStorage.removeItem('dental-prestige-v1');location.reload()}}}>Reset Demo Data</button></section>
    <section className="panel"><h2>Family Members</h2>
     {state.family.map(f=><div className="rowline" key={f.id}><div><b>{f.name}</b><p className="muted small">{f.relation} · {f.phone}</p></div>
      <button className="btn danger sm" onClick={()=>update(s=>s.family=s.family.filter(x=>x.id!==f.id))}>Remove</button></div>)}

@@ -4,7 +4,7 @@ const OLD_KEY='dental-prestige-v1';
 const SVC_MAP={'root-canal':'root-canal-treatments','crowns-bridges':'crowns-and-bridge','braces':'metal-braces','kids-dentistry':'pit-fissure-sealants','gum-treatment':'scaling-polishing','wisdom-tooth':'surgical-extractions'};
 const VALID=new Set(['scaling-polishing','teeth-whitening','implants','clear-aligners','fillings','pit-fissure-sealants','simple-extractions','surgical-extractions','root-canal-treatments','crowns-and-bridge','dentures','veneers','metal-braces']);
 const migrate=s=>{if(!s||typeof s!=='object')return s;const map=id=>VALID.has(id)?id:(SVC_MAP[id]||'scaling-polishing');if(Array.isArray(s.appointments))s.appointments.forEach(a=>{if(a)a.service=map(a.service)});if(Array.isArray(s.hiddenServices))s.hiddenServices=[...new Set(s.hiddenServices.map(map))];return s};
-const todayPlus=n=>{const d=new Date();d.setDate(d.getDate()+n);while(d.getDay()===0)d.setDate(d.getDate()+1);return d.toISOString().slice(0,10)};
+const todayPlus=n=>{const d=new Date();d.setDate(d.getDate()+n);while(d.getDay()===0)d.setDate(d.getDate()+1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const seed=()=>({
  appointments:[
   {id:'demo1',ref:'DP-DEMO01',patient:'Demo Patient',email:'demo@example.com',phone:'0300 0000000',service:'scaling-polishing',doctor:'shanza-toor',date:todayPlus(2),time:'5:00 PM',mode:'In-person',status:'Confirmed',notes:'Demo appointment',demo:true},

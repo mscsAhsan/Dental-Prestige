@@ -10,7 +10,7 @@ export const Slots=({value,onPick,taken=[]})=><>
  <h4 className="slothead">Afternoon</h4><div className="slots">{AFTER.map(t=><button type="button" key={t} disabled={taken.includes(t)} className={value===t?'on':''} onClick={()=>onPick(t)}>{t}</button>)}</div>
  <h4 className="slothead">Evening</h4><div className="slots">{EVE.map(t=><button type="button" key={t} disabled={taken.includes(t)} className={value===t?'on':''} onClick={()=>onPick(t)}>{t}</button>)}</div></>;
 export const nextDays=(n=14)=>{const out=[];const d=new Date();for(let i=0;i<n;i++){const x=new Date(d);x.setDate(d.getDate()+i);out.push(x)}return out};
-const iso=d=>d.toISOString().slice(0,10);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 
 export default function Booking(){
  const [sp]=useSearchParams();const {state,update,log,notify}=useStore();
