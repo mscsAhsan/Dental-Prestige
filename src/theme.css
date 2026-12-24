@@ -1,0 +1,58 @@
+/* Dental Prestige: light "clinic teal" theme. Loaded after styles.css */
+:root{--bg:#f3faf9;--bg2:#e7f4f2;--card:#fff;--card2:#eef8f6;--gold:#0f8a80;--gold2:#0b6e69;--gold3:#14a097;--sun:#F5C518;--ink:#08343a;--body:#3f5b60;--muted:#5f7a7e;--line:rgba(15,138,128,.24);--line2:rgba(8,52,58,.11);--deep:#06363c;--radius:22px}
+body{font-family:"Plus Jakarta Sans",system-ui,sans-serif}
+body::before{background:radial-gradient(800px 500px at 100% 20%,rgba(20,160,151,.10),transparent 70%),radial-gradient(700px 500px at 0 70%,rgba(245,197,24,.09),transparent 70%)}
+h1,h2,h3,.chathead b{font-family:"Fraunces",Georgia,serif}
+h1 em,h2 em{background:none;-webkit-text-fill-color:currentColor;color:inherit}
+
+/* navigation */
+.header,.header.scrolled{background:transparent;border:0;box-shadow:none;backdrop-filter:none;padding:10px 12px}
+.header .hrow{background:rgba(255,255,255,.96);border:1px solid var(--line2);border-radius:999px;box-shadow:0 10px 30px rgba(8,52,58,.10);padding-inline:18px;max-width:1240px}
+.header.scrolled .hrow{box-shadow:0 16px 40px rgba(8,52,58,.18)}
+.mainnav a,.mainnav button{border-radius:999px;white-space:nowrap}
+.mainnav a:hover,.mainnav button:hover{background:var(--bg2);text-decoration:none}
+.mainnav a.active,.mainnav button.active{background:var(--deep);color:#fff}
+.mainnav a::after,.mainnav button::after{display:none}
+.mobilenav{margin-top:8px;border:1px solid var(--line2);border-radius:22px;background:#fff;box-shadow:0 24px 50px rgba(8,52,58,.18)}
+@media(max-width:1220px){.hphone{display:none}}
+
+/* buttons */
+.btn{border-radius:999px}
+.btn.gold,.chattabs button.on,.mobilebar a:last-child{background:var(--sun);border-color:var(--sun);color:#221b00}
+.btn.gold:hover{background:#ffd530;text-decoration:none}
+
+/* hero */
+.hero{margin:0 12px;border-radius:36px;background:radial-gradient(700px 420px at 85% 0,rgba(45,212,191,.35),transparent 65%),linear-gradient(150deg,#06363c,#0a5a57);position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;width:900px;height:900px;border:70px solid rgba(255,255,255,.05);border-radius:50%;left:-420px;top:-380px;pointer-events:none}
+.hero .wrap{position:relative;z-index:1}
+.hero .pill{display:none}
+.hero h1,.hero h1 em,.hero .lead{color:#fff}
+.hero .sub{color:#bfe0dc}
+.hero .btn.outline{color:#fff;border-color:rgba(255,255,255,.55);background:transparent}
+.hero .stat{background:#fff;color:var(--body);border-radius:24px;box-shadow:0 18px 40px rgba(0,0,0,.2)}
+.hero .stat b{color:var(--deep)}
+
+/* cards and sections */
+.card{background:#fff;border:1px solid var(--line2);box-shadow:0 12px 32px rgba(8,52,58,.07)}
+.card:hover{border-color:var(--gold3);box-shadow:0 20px 44px rgba(8,52,58,.14)}
+.icobox{background:var(--bg2);color:var(--gold2);border-color:var(--line)}
+.section.alt{background:var(--bg2);border:0}
+.ctaband{background:linear-gradient(135deg,#06363c,#0b6e69);border-radius:32px;padding-block:56px;color:#d5ece9}
+.ctaband h2{color:#fff}.ctaband a:not(.btn){color:var(--sun)}
+.ctaband .btn.outline{color:#fff;border-color:rgba(255,255,255,.55);background:transparent}
+
+/* chat above WhatsApp, same size */
+.floatstack{flex-direction:column;align-items:center;gap:14px}
+.floatstack .chatfab,.floatstack .wafab{width:58px;height:58px;flex:none}
+.floatstack .chatfab{background:var(--deep);border-color:#fff;color:#fff}
+.chathead{background:var(--deep)}.chathead b,.chathead small,.chathead .iconbtn{color:#fff}
+.msg.me{background:var(--deep);color:#fff}
+@media(max-width:600px){.hero{margin:0 6px;border-radius:26px}.floatstack .chatfab,.floatstack .wafab{width:52px;height:52px}}
+
+/* footer */
+footer{background:var(--deep);border:0;color:#bfe0dc;margin:20px 12px 12px;border-radius:32px;padding-bottom:12px}
+footer h4{font-family:"Fraunces",serif;color:#fff}
+footer a,footer p,footer .muted,footer small,footer span{color:#bfe0dc}
+footer a:hover{color:var(--sun)}
+footer b,footer .logo,footer .logo *{color:#fff}
+@media(max-width:920px){footer{margin:20px 6px 0;padding-bottom:90px}}
